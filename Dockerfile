@@ -33,6 +33,9 @@ LABEL org.opencontainers.image.source="https://github.com/outline/outline"
 ARG APP_PATH
 WORKDIR $APP_PATH
 ENV NODE_ENV=production
+# Without a cap V8 sizes the heap from host RAM (4 GB on Railway) and lets it grow
+# up to 4x the live data between collections; a 1 GB cap keeps it near 1.6x.
+ENV NODE_OPTIONS="--max-old-space-size=1024"
 
 RUN addgroup --gid 1001 nodejs && \
     adduser --uid 1001 --ingroup nodejs nodejs && \

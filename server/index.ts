@@ -258,8 +258,19 @@ const isWebProcess =
   env.SERVICES.includes("api") ||
   env.SERVICES.includes("collaboration");
 
-void throng({
-  master,
-  worker: start,
-  count: isWebProcess ? webProcessCount : undefined,
-});
+if (isWebProcess && webProcessCount === 1) {
+  // A single web process runs here instead of in a forked cluster worker: the
+  // cluster primary loads the whole server too and would hold ~250 MB of RAM
+  // only to supervise one child. The host's restart policy covers crashes.
+  void master()
+    .then(() => start(0, () => undefined))
+    .catch((err) => {
+      Logger.fatal("Failed to start server", err);
+    });
+} else {
+  void throng({
+    master,
+    worker: start,
+    count: isWebProcess ? webProcessCount : undefined,
+  });
+}
